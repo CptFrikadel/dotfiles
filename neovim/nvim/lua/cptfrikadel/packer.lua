@@ -124,5 +124,4 @@ return require('packer').startup(function(use)
 
 	use { "seblyng/roslyn.nvim" }
 	use { "sindrets/diffview.nvim" }
-	use({ "giusgad/pets.nvim", requires = { "giusgad/hologram.nvim", "MunifTanjim/nui.nvim", } })
 end)
