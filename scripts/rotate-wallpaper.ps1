@@ -173,18 +173,35 @@ $pool = @($images | Where-Object { $_.FullName -ne $last })
 if (-not $pool) { $pool = @($images) }
 $pick = $pool | Get-Random
  
-Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 $tmp = Join-Path $env:TEMP ('wp-' + [guid]::NewGuid().ToString('N') + '.png')
 try {
-    $bmp = [System.Drawing.Image]::FromFile($pick.FullName)
-    try   { $bmp.Save($tmp, [System.Drawing.Imaging.ImageFormat]::Png) }
-    finally { $bmp.Dispose() }
+    # Downscale to just cover the largest screen: Explorer decodes and scales the
+    # file on every change, and a full-size source (e.g. 6500x4075, ~19 MB as
+    # PNG) stalls the desktop for a second or more.
+    $src = [System.Drawing.Image]::FromFile($pick.FullName)
+    try {
+        $need = ([System.Windows.Forms.Screen]::AllScreens | ForEach-Object {
+            [Math]::Max($_.Bounds.Width / $src.Width, $_.Bounds.Height / $src.Height) } | Measure-Object -Maximum).Maximum
+        $scale = [Math]::Min(1.0, $need)
+        $w = [int][Math]::Ceiling($src.Width * $scale); $h = [int][Math]::Ceiling($src.Height * $scale)
+        $bmp = New-Object System.Drawing.Bitmap $w, $h
+        try {
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.InterpolationMode = 'HighQualityBicubic'
+            $g.DrawImage($src, 0, 0, $w, $h)
+            $g.Dispose()
+            $bmp.Save($tmp, [System.Drawing.Imaging.ImageFormat]::Png)
+        }
+        finally { $bmp.Dispose() }
+    }
+    finally { $src.Dispose() }
  
     Copy-Item $tmp $Target -Force
     Invoke-Refresh $Target
  
     Set-Content -Path $state -Value $pick.FullName -NoNewline
-    Write-Log "set $($pick.Name)"
+    Write-Log "set $($pick.Name) at ${w}x${h}"
 }
 finally {
     Remove-Item $tmp -Force -EA SilentlyContinue
