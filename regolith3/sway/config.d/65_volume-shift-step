@@ -1,0 +1,12 @@
+# Plain volume keys step 2 % (sway.media.volume.step in Xresources), so make Shift (with or
+# without Ctrl) the coarse 5 % step. Replaces Regolith's fixed 2 % bindings from
+# /usr/share/regolith/sway/config.d/65_media_keybindings. Unbind first: overwriting a binding
+# is a config warning, and Sway shows its error bar for warnings too.
+unbindsym --locked Shift+XF86AudioRaiseVolume
+unbindsym --locked Shift+XF86AudioLowerVolume
+unbindsym --locked Ctrl+Shift+XF86AudioRaiseVolume
+unbindsym --locked Ctrl+Shift+XF86AudioLowerVolume
+bindsym --locked Shift+XF86AudioRaiseVolume exec regolith-sway-volumectl -u + 5
+bindsym --locked Shift+XF86AudioLowerVolume exec regolith-sway-volumectl -u - 5
+bindsym --locked Ctrl+Shift+XF86AudioRaiseVolume exec regolith-sway-volumectl -u + 5
+bindsym --locked Ctrl+Shift+XF86AudioLowerVolume exec regolith-sway-volumectl -u - 5

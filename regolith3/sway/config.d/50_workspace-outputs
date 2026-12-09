@@ -1,0 +1,16 @@
+# Same split as GlazeWM: workspaces 1-7 and 10 on the big Dell ultrawide when it is connected,
+# 8 (music) and 9 (chat) on the laptop screen. When undocked, everything is on the laptop screen.
+# The monitor is matched by make/model/serial, so it works whichever dock port it ends up on.
+# Applied when a workspace is created, and when the Dell is plugged back in (Sway moves its workspaces back).
+set $big_monitor "Dell Inc. DELL P3424WE BF3F6T3"
+
+workspace $ws1  output $big_monitor eDP-1
+workspace $ws2  output $big_monitor eDP-1
+workspace $ws3  output $big_monitor eDP-1
+workspace $ws4  output $big_monitor eDP-1
+workspace $ws5  output $big_monitor eDP-1
+workspace $ws6  output $big_monitor eDP-1
+workspace $ws7  output $big_monitor eDP-1
+workspace $ws8  output eDP-1
+workspace $ws9  output eDP-1
+workspace $ws10 output $big_monitor eDP-1
