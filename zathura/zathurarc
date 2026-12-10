@@ -1,0 +1,53 @@
+# --- Clipboard & Selection ---
+# Copy highlighted text directly to the system clipboard (Ctrl+V) instead of middle-click primary
+set selection-clipboard clipboard
+
+# --- Navigation & Large Document Handling ---
+# Fit document to window width by default
+set adjust-open "width"
+
+# Smooth scrolling step size (increase if 3,500 pages feels slow to scroll)
+set scroll-step 80
+
+# Allow half-page scrolling with Ctrl+d / Ctrl+u (already default, keeps behavior consistent)
+set scroll-full-overlap 0.1
+
+# --- Visuals & Dark Mode ---
+map i recolor
+
+# --- Transparent / Soft Dark Theme ---
+# Window background around the PDF pages (85% opacity)
+set default-bg "rgba(30, 30, 46, 0.85)"
+
+# Recolor mode (toggle with 'i'): soft slate background instead of harsh black
+set recolor "false"
+set recolor-keephue "true"
+set recolor-lightcolor "rgba(30, 30, 46, 0.85)"
+set recolor-darkcolor "#cdd6f4"
+
+# Statusbar & input bar matching the soft slate theme
+set statusbar-bg "rgba(24, 24, 37, 0.90)"
+set statusbar-fg "#cdd6f4"
+set inputbar-bg "rgba(24, 24, 37, 0.90)"
+set inputbar-fg "#cdd6f4"
+
+
+
+# Clean statusbar showing file name, current page / total pages, and zoom %
+set statusbar-basename "true"
+set statusbar-home-tilde "true"
+
+# --- Extra Vim Keybindings ---
+# Zoom in/out with + and -
+map + zoom in
+map - zoom out
+map = zoom in
+
+# Toggle dual-page view with 'D'
+map D toggle_page_mode
+
+# Jump to page with 'g' or ':' (e.g. :1500<Enter>)
+
+# --- Fuzzy outline / bookmark search ---
+# 'b' opens fzf (in a foot window) over the PDF outline + :bmark bookmarks; Enter jumps there.
+map b exec "/home/alexander/.config/zathura/fuzzy-bookmarks $DBUS"
