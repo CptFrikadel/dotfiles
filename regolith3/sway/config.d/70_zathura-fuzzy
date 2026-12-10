@@ -1,0 +1,5 @@
+# Float the fzf outline/bookmark picker that zathura opens on 'b' (~/.config/zathura/fuzzy-bookmarks,
+# foot --app-id=zathura-fuzzy), centred over the screen. The border is set here too, as Regolith does in
+# /usr/share/regolith/sway/config.d/40_default-style: sway matches every for_window rule before it runs
+# any, so its [floating] border rule can't see a window that this rule floats.
+for_window [app_id="zathura-fuzzy"] floating enable, border $wm.floatingwindow.border.style $wm.floatingwindow.border.size, resize set width 50 ppt height 60 ppt, move position center
