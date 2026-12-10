@@ -1,0 +1,5 @@
+# Super+Escape: back to the previously focused workspace, like GlazeWM's focus --recent-workspace.
+# Regolith binds Super+Escape to lock by default; Xresources moves that to Super+Shift+Escape
+# (wm.binding.lock), so this doesn't overwrite a binding (a config warning shows Sway's error bar).
+## Navigate // Previous Active Workspace // <> Escape ##
+bindsym $mod+Escape workspace back_and_forth

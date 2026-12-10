@@ -25,3 +25,7 @@ sway.media.volume.step: 2
 ! Defaults are 6 and 24.
 wm.resize.small: 2
 wm.resize.large: 10
+
+! Lock screen on Super+Shift+Escape (default Super+Escape), so Super+Escape can go back to the
+! previous workspace (sway/config.d/60_workspace-back-and-forth). The lock key and idle lock still work.
+wm.binding.lock: Shift+Escape
