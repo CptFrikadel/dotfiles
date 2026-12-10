@@ -1,5 +1,6 @@
 # Copy of /etc/regolith/i3status-rust/config.toml (Regolith 3.5), used via wm.bar.status_config.
-# Local change: sound block step_width = 2. Diff against the original after Regolith upgrades.
+# Local changes: sound block step_width = 2; music block added; keyboard_layout and disk_space
+# blocks removed; net block shows only the Wi-Fi name. Diff against the original after Regolith upgrades.
 
 [theme]
 theme = "semi-native"
@@ -7,39 +8,24 @@ theme = "semi-native"
 [icons]
 icons = "awesome4"
 
-# The active keyboard layout, updated as soon as it changes, as the
-# keyboard-layout blocklet shows it in the X11 session. A left click opens
-# the keyboard settings, where input sources are added and removed.
+# Currently playing song (MPRIS: Brave, Spotify, ...), like the GlazeWM zebar media widget:
+# click the play/pause icon to toggle, scroll to switch players. Shows only the icon when
+# nothing is playing. playerctld is excluded: it mirrors the active player, which would show twice.
 [[block]]
-block = "keyboard_layout"
-# Only with a keyboard that has a layout: without one (a headless or remote
-# session) the block shows "Failed to get current input". Checked when the
-# bar starts.
-if_command = "swaymsg -t get_inputs -r | grep -q '\"xkb_active_layout_name\": *\"'"
-driver = "sway"
-format = " \uf11c $layout "
-[[block.click]]
-button = "left"
-cmd = "regolith-control-center keyboard"
+block = "music"
+format = " $icon {$title.str(max_w:40) - $artist.str(max_w:25) $play |}"
+interface_name_exclude = [".*playerctld.*"]
 
+# Network: only the Wi-Fi name (just the icon on a wired connection), no up/down speeds.
 [[block]]
 block = "net"
+format = " $icon {$ssid|} "
 
 # CPU usage, also shown by the X11 session's bar
 [[block]]
 block = "cpu"
 interval = 5
 format = " $icon $utilization.eng(w:2) "
-
-[[block]]
-block = "disk_space"
-path = "/"
-info_type = "available"
-alert_unit = "GB"
-interval = 20
-warning = 20.0
-alert = 10.0
-format = " $icon $available.eng(w:2) "
 
 [[block]]
 block = "memory"
