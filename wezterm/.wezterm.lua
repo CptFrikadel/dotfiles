@@ -3,29 +3,34 @@ local wezterm = require('wezterm')
 local config = wezterm.config_builder()
 local act = wezterm.action
 
+local is_windows = wezterm.target_triple:find("windows") ~= nil
+local home_dir = wezterm.home_dir
+-- The repo is cloned to ~/dotfiles on Windows and ~/.config/dotfiles elsewhere.
+local config_path = home_dir .. (is_windows and "/dotfiles" or "/.config/dotfiles")
+
 config.color_scheme = 'Catppuccin Frappe'
 config.window_background_opacity = 0.95
 config.hide_mouse_cursor_when_typing = false
 
 
-config.wsl_domains = {
-  {
-    name = "Ubuntu",
-    distribution = "Ubuntu",
-    default_cwd = "~",
+if is_windows then
+  config.wsl_domains = {
+    {
+      name = "Ubuntu",
+      distribution = "Ubuntu",
+      default_cwd = "~",
+    }
   }
-}
 
-config.default_prog = { 'C:/Program Files/nu/bin/nu.exe' }
+  config.default_prog = { 'C:/Program Files/nu/bin/nu.exe' }
+end
+-- Elsewhere default_prog is left unset, so wezterm starts the login shell ($SHELL).
 
 config.window_decorations = "INTEGRATED_BUTTONS|RESIZE"
 
 
 local sessionizer = wezterm.plugin.require "https://github.com/mikkasendke/sessionizer.wezterm"
 local history = wezterm.plugin.require "https://github.com/mikkasendke/sessionizer-history.git" -- the most recent functionality moved to another plugin
-
-local home_dir = wezterm.home_dir
-local config_path = home_dir .. ("/dotfiles")
 
 local schema = {
    options = {
@@ -46,7 +51,7 @@ local schema = {
 }
 
 
-package.path = wezterm.home_dir .. "/dotfiles/wezterm/?.lua;" .. package.path
+package.path = config_path .. "/wezterm/?.lua;" .. package.path
 local padding = require("padding")
 
 config.leader = { key="a", mods="CTRL" }
