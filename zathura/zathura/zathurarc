@@ -51,3 +51,7 @@ map D toggle_page_mode
 # --- Fuzzy outline / bookmark search ---
 # 'b' opens fzf (in a foot window) over the PDF outline + :bmark bookmarks; Enter jumps there.
 map b exec "/home/alexander/.config/zathura/fuzzy-bookmarks $DBUS"
+
+# --- Horizontal strip mode ---
+# 'S' toggles all pages in one row (scrolex-like carousel); J/K then step one page sideways.
+map S exec "/home/alexander/.config/zathura/strip-mode $DBUS"

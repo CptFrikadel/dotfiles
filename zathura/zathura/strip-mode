@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Toggle a horizontal "strip" layout (all pages in one row) in the calling zathura.
+#
+# Called from zathura:   map S exec "~/.config/zathura/strip-mode $DBUS"
+# In strip mode J/K scroll a short step sideways; scroll-page-aware makes that stop on page boundaries.
+# State is kept per zathura instance in $XDG_RUNTIME_DIR.
+set -euo pipefail
+
+bus=${1:-}
+[[ $bus == org.pwmt.zathura* ]] || { echo "usage: strip-mode <zathura D-Bus name>" >&2; exit 1; }
+
+OBJ=/org/pwmt/zathura IFACE=org.pwmt.zathura
+state="${XDG_RUNTIME_DIR:-/tmp}/zathura-strip-${bus##*.}"
+
+run() { busctl --user call "$bus" "$OBJ" "$IFACE" ExecuteCommand s "$1" >/dev/null; }
+
+page=$(busctl --user get-property "$bus" "$OBJ" "$IFACE" pagenumber | awk '{print $2}')
+
+if [[ -e $state ]]; then
+    rm -f "$state"
+    run "set pages-per-row 1"
+    run "set scroll-page-aware false"
+    run "set scroll-full-overlap 0.1"   # keep in sync with zathurarc
+    run "map J navigate next"
+    run "map K navigate previous"
+else
+    touch "$state"
+    run "set pages-per-row 10000"       # must be >= page count
+    run "set scroll-page-aware true"
+    run "set scroll-full-overlap 0.7"   # full step = 30% of window, less than one page
+    run "map J scroll full-right"
+    run "map K scroll full-left"
+fi
+
+# Changing the layout loses the position; jump back to where we were (0-based).
+busctl --user call "$bus" "$OBJ" "$IFACE" GotoPage u "$page" >/dev/null
