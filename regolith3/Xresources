@@ -20,3 +20,8 @@ wm.workspace.09.name: 9: chat
 wm.bar.status_config: /home/alexander/.config/regolith3/i3status-rust/config.toml
 ! Volume keys in 2 % steps (note: sway.* prefix, not wm.*)
 sway.media.volume.step: 2
+
+! Resize mode (Super+R) steps: % of the screen for tiled windows, px for floating ones.
+! Defaults are 6 and 24.
+wm.resize.small: 2
+wm.resize.large: 10
