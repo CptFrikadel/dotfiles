@@ -25,6 +25,8 @@ local packer_bootstrap = ensure_packer()
 -- Only required if you have packer configured as `opt`
 vim.cmd [[packadd packer.nvim]]
 
+-- packer is archived and still calls vim.tbl_islist, removed in nvim 0.13
+vim.tbl_islist = vim.tbl_islist or vim.islist
 
 return require('packer').startup(function(use)
 	-- Packer can manage itself
