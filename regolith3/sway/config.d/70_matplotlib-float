@@ -1,0 +1,6 @@
+# Float matplotlib figure windows. TkAgg (the default) runs under XWayland with class "Matplotlib";
+# the app_id rule covers the native Wayland backends (QtAgg, GTK), whose app_id contains "matplotlib".
+# The border is set here for the same reason as in 70_zathura-fuzzy: Regolith's [floating] border rule
+# runs before this rule floats the window, so it never sees it.
+for_window [class="^Matplotlib$"] floating enable, border $wm.floatingwindow.border.style $wm.floatingwindow.border.size
+for_window [app_id="(?i)matplotlib"] floating enable, border $wm.floatingwindow.border.style $wm.floatingwindow.border.size
