@@ -2,15 +2,28 @@
 # 8 (music) and 9 (chat) on the laptop screen. When undocked, everything is on the laptop screen.
 # The monitor is matched by make/model/serial, so it works whichever dock port it ends up on.
 # Applied when a workspace is created, and when the Dell is plugged back in (Sway moves its workspaces back).
+#
+# No eDP-1 fallback on the Dell workspaces: at startup Sway gives each output the first workspace (in
+# keybinding order) that lists it anywhere, so a fallback made eDP-1 take $ws2 instead of $ws8.
+# Without the Dell they still end up on eDP-1: Sway evacuates them there on unplug, and creates
+# a workspace with no available output on the focused one.
 set $big_monitor "Dell Inc. DELL P3424WE BF3F6T3"
 
-workspace $ws1  output $big_monitor eDP-1
-workspace $ws2  output $big_monitor eDP-1
-workspace $ws3  output $big_monitor eDP-1
-workspace $ws4  output $big_monitor eDP-1
-workspace $ws5  output $big_monitor eDP-1
-workspace $ws6  output $big_monitor eDP-1
-workspace $ws7  output $big_monitor eDP-1
+workspace $ws1  output $big_monitor
+workspace $ws2  output $big_monitor
+workspace $ws3  output $big_monitor
+workspace $ws4  output $big_monitor
+workspace $ws5  output $big_monitor
+workspace $ws6  output $big_monitor
+workspace $ws7  output $big_monitor
 workspace $ws8  output eDP-1
 workspace $ws9  output eDP-1
-workspace $ws10 output $big_monitor eDP-1
+workspace $ws10 output $big_monitor
+
+# Start on $ws1 rather than on $ws8, which is what an undocked eDP-1 gets as its first workspace now.
+exec swaymsg workspace number $ws1
+
+# For any other screen (home monitor, beamer) nothing moves on its own. Super+Shift+O pulls the
+# Dell workspaces (1-7, 10) onto the focused screen; 8 and 9 stay put. Matched by number, so it
+# doesn't depend on the workspace labels. Unplugging that screen sends them back to the laptop.
+bindsym $mod+Shift+o [workspace="^(10|[1-7])(:|$)"] move workspace to output current
