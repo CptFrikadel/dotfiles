@@ -15,21 +15,28 @@ set scroll-full-overlap 0.1
 # --- Visuals & Dark Mode ---
 map i recolor
 
-# --- Transparent / Soft Dark Theme ---
+# --- Transparent / Soft Dark Theme (Catppuccin Frappé) ---
 # Window background around the PDF pages (85% opacity)
-set default-bg "rgba(30, 30, 46, 0.85)"
+set default-bg "rgba(48, 52, 70, 0.85)"
 
 # Recolor mode (toggle with 'i'): soft slate background instead of harsh black
 set recolor "false"
 set recolor-keephue "true"
-set recolor-lightcolor "rgba(30, 30, 46, 0.85)"
-set recolor-darkcolor "#cdd6f4"
+# Page background is opaque, so the desktop does not show through the text
+set recolor-lightcolor "#303446"
+# Text in Catppuccin Frappé Subtext 1 rather than Text (#c6d0f5), for a little less contrast
+set recolor-darkcolor "#b5bfe2"
+
+# Search highlights: Catppuccin Frappé yellow / peach instead of zathura's bright yellow and green
+set highlight-color "rgba(229, 200, 144, 0.35)"
+set highlight-active-color "rgba(239, 159, 118, 0.50)"
+set highlight-fg "#303446"
 
 # Statusbar & input bar matching the soft slate theme
-set statusbar-bg "rgba(24, 24, 37, 0.90)"
-set statusbar-fg "#cdd6f4"
-set inputbar-bg "rgba(24, 24, 37, 0.90)"
-set inputbar-fg "#cdd6f4"
+set statusbar-bg "rgba(41, 44, 60, 0.90)"
+set statusbar-fg "#c6d0f5"
+set inputbar-bg "rgba(41, 44, 60, 0.90)"
+set inputbar-fg "#c6d0f5"
 
 
 
