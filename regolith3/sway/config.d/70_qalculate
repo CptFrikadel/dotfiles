@@ -1,0 +1,9 @@
+# Qalculate (Qt): Super+Shift+x and the Calculator key bring its window to the focused workspace
+# (it runs as a single instance), or start it. It opens floating and centred.
+# Regolith binds XF86Calculator to GNOME Calculator in 65_media_keybindings, so unbind it first
+# (sway shows its error bar when a binding is overwritten).
+# The border is set here for the same reason as in 70_zathura-fuzzy.
+unbindsym XF86Calculator
+bindsym XF86Calculator exec ~/.config/dotfiles/regolith3/sway/scripts/qalculate-summon
+bindsym $mod+Shift+x exec ~/.config/dotfiles/regolith3/sway/scripts/qalculate-summon
+for_window [app_id="^io\.github\.Qalculate\.qalculate-qt$"] floating enable, border $wm.floatingwindow.border.style $wm.floatingwindow.border.size, move position center

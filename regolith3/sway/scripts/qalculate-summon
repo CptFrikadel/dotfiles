@@ -1,0 +1,11 @@
+#!/bin/sh
+# Bring the running Qalculate window to the focused workspace and focus it; start Qalculate if it isn't running.
+# Bound in sway/config.d/70_qalculate.
+app_id='io.github.Qalculate.qalculate-qt'
+
+if swaymsg -t get_tree | jq -e --arg id "$app_id" 'any(.. | objects; .app_id? == $id)' >/dev/null; then
+    ws=$(swaymsg -t get_workspaces | jq -r '.[] | select(.focused) | .name')
+    swaymsg "[app_id=\"^${app_id}\$\"] move container to workspace \"$ws\", focus, move position center" >/dev/null
+else
+    exec qalculate-qt
+fi
