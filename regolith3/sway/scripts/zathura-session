@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""Named zathura sessions for Sway, a bit like WezTerm workspaces.
+
+  zathura-session save   save the zathura windows on the focused workspace under a name (prompted)
+  zathura-session open   pick a saved session and reopen its documents as tabs on the focused workspace
+
+Sessions are JSON files in $XDG_STATE_HOME/zathura-sessions (default ~/.local/state/zathura-sessions).
+Each one lists the documents in tab order, with the page each was on and which tab had focus.
+The prompts run in a floating foot window (app-id zathura-session).
+Bound in sway/config.d/70_zathura-session.
+"""
+import json, os, readline, shlex, subprocess, sys, tempfile, time
+
+APP_ID = "org.pwmt.zathura"
+OBJ, IFACE = "/org/pwmt/zathura", "org.pwmt.zathura"
+TERM_APP_ID = "zathura-session"
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "zathura-sessions")
+LAST = os.path.join(STATE, ".last")
+SELF = os.path.realpath(__file__)
+
+
+# --- helpers ---------------------------------------------------------------------------------------------
+
+def swaymsg(*args):
+    out = subprocess.run(["swaymsg", "-r", *args], capture_output=True, text=True).stdout
+    return json.loads(out) if out.strip() else None
+
+
+def notify(msg):
+    subprocess.run(["notify-send", "-a", "zathura-session", "zathura session", msg])
+
+
+def prop(bus, name):
+    out = subprocess.run(["busctl", "--user", "--json=short", "get-property", bus, OBJ, IFACE, name],
+                         capture_output=True, text=True, check=True).stdout
+    return json.loads(out)["data"]
+
+
+def children(node):
+    return node.get("nodes", []) + node.get("floating_nodes", [])
+
+
+def focused_workspace(node, ws=None):
+    if node.get("type") == "workspace":
+        ws = node
+    if node.get("focused"):
+        return ws
+    for c in children(node):
+        found = focused_workspace(c, ws)
+        if found:
+            return found
+    return None
+
+
+def zathura_windows(node):
+    """zathura windows under node, in tree order (which is tab order)."""
+    if node.get("app_id") == APP_ID and node.get("pid"):
+        yield node
+    for c in children(node):
+        yield from zathura_windows(c)
+
+
+def find_window(pid):
+    def walk(node):
+        if node.get("pid") == pid and node.get("app_id") == APP_ID:
+            return node["id"]
+        for c in children(node):
+            found = walk(c)
+            if found:
+                return found
+        return None
+    return walk(swaymsg("-t", "get_tree"))
+
+
+def session_path(name):
+    return os.path.join(STATE, name + ".json")
+
+
+def session_names():
+    """Saved sessions, most recently saved first."""
+    if not os.path.isdir(STATE):
+        return []
+    files = [f for f in os.listdir(STATE) if f.endswith(".json") and not f.startswith(".")]
+    files.sort(key=lambda f: os.path.getmtime(os.path.join(STATE, f)), reverse=True)
+    return [f[:-5] for f in files]
+
+
+def last_name():
+    try:
+        with open(LAST) as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def set_last(name):
+    with open(LAST, "w") as f:
+        f.write(name + "\n")
+
+
+def in_terminal(*args):
+    """Run this script with args in a floating foot window and wait for it to close."""
+    subprocess.run(["foot", f"--app-id={TERM_APP_ID}", "--title=zathura session", SELF, *args])
+
+
+def runtime_file():
+    fd, path = tempfile.mkstemp(prefix="zathura-session.", dir=os.environ.get("XDG_RUNTIME_DIR"))
+    os.close(fd)
+    return path
+
+
+# --- save ------------------------------------------------------------------------------------------------
+
+def cmd_save():
+    ws = focused_workspace(swaymsg("-t", "get_tree"))
+    docs = []
+    for w in zathura_windows(ws or {}):
+        bus = f"org.pwmt.zathura.PID-{w['pid']}"
+        try:
+            filename, page = prop(bus, "filename"), prop(bus, "pagenumber")
+        except (subprocess.CalledProcessError, KeyError, ValueError):
+            continue
+        if filename:
+            # pagenumber is 0-based; store it 1-based, as zathura -P takes it
+            docs.append({"file": filename, "page": page + 1, "focused": bool(w.get("focused"))})
+    if not docs:
+        notify("No zathura documents on this workspace.")
+        return
+    pending = runtime_file()
+    try:
+        with open(pending, "w") as f:
+            json.dump({"workspace": ws.get("name"), "docs": docs}, f)
+        in_terminal("_save-prompt", pending)
+    finally:
+        os.unlink(pending)
+
+
+def valid_name(name):
+    return name and "/" not in name and not name.startswith(".")
+
+
+def save_prompt(pending):
+    with open(pending) as f:
+        session = json.load(f)
+    docs = session["docs"]
+    print(f"\n  Saving {len(docs)} document{'s' * (len(docs) != 1)} from workspace {session['workspace']}:")
+    for d in docs:
+        print(f"    {os.path.basename(d['file'])}  \033[2mp. {d['page']}\033[0m")
+    existing = session_names()
+    if existing:
+        print("\n  Existing sessions: " + ", ".join(existing))
+    print()
+
+    default = last_name()
+    while True:
+        readline.set_startup_hook(lambda: readline.insert_text(default))
+        try:
+            name = input("  Name: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            return
+        finally:
+            readline.set_startup_hook()
+        if not valid_name(name):
+            print("  A name can't be empty, contain '/' or start with '.'.")
+            continue
+        if name in existing:
+            try:
+                answer = input(f"  Overwrite '{name}'? [Y/n] ").strip().lower()
+            except (EOFError, KeyboardInterrupt):
+                return
+            if answer not in ("", "y", "yes"):
+                default = name
+                continue
+        break
+
+    os.makedirs(STATE, exist_ok=True)
+    with open(session_path(name), "w") as f:
+        json.dump({"docs": docs}, f, indent=2)
+    set_last(name)
+    notify(f"Saved '{name}' ({len(docs)} document{'s' * (len(docs) != 1)}).")
+
+
+# --- open ------------------------------------------------------------------------------------------------
+
+def cmd_open():
+    if not session_names():
+        notify("No saved sessions yet. Save one with Super+Shift+z.")
+        return
+    result = runtime_file()
+    try:
+        in_terminal("_pick", result)
+        with open(result) as f:
+            name = f.read().strip()
+    finally:
+        os.unlink(result)
+    if name:
+        restore(name)
+
+
+def pick(result):
+    me = shlex.quote(SELF)
+    res = subprocess.run(
+        ["fzf", "--layout=reverse", "--info=inline-right", "--prompt=session › ",
+         "--header=enter: open · ctrl-x: delete",
+         f"--preview={me} _preview {{}}", "--preview-window=down,60%,wrap",
+         f"--bind=ctrl-x:execute-silent({me} _delete {{}})+reload({me} _list)"],
+        input="\n".join(session_names()), stdout=subprocess.PIPE, text=True)
+    if res.returncode == 0:
+        with open(result, "w") as f:
+            f.write(res.stdout.strip())
+
+
+def preview(name):
+    try:
+        with open(session_path(name)) as f:
+            docs = json.load(f)["docs"]
+    except (OSError, ValueError, KeyError):
+        return
+    for d in docs:
+        mark = "▸" if d.get("focused") else " "
+        missing = "" if os.path.exists(d["file"]) else "  \033[31m(missing)\033[0m"
+        print(f"{mark} {os.path.basename(d['file'])}  \033[2mp. {d['page']}{missing}\033[0m")
+        print(f"    \033[2m{os.path.dirname(d['file'])}\033[0m")
+
+
+def restore(name):
+    try:
+        with open(session_path(name)) as f:
+            docs = json.load(f)["docs"]
+    except (OSError, ValueError, KeyError):
+        notify(f"Can't read session '{name}'.")
+        return
+    missing = [d["file"] for d in docs if not os.path.exists(d["file"])]
+    docs = [d for d in docs if os.path.exists(d["file"])]
+    if missing:
+        notify("Not found, skipped:\n" + "\n".join(missing))
+    if not docs:
+        return
+
+    prev = focus = None
+    for d in docs:
+        # New windows open next to the focused one, so keep focus on the last tab while opening the next.
+        if prev:
+            swaymsg(f"[con_id={prev}] focus")
+        proc = subprocess.Popen(["zathura", "-P", str(d["page"]), d["file"]], start_new_session=True,
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        con = None
+        for _ in range(150):  # up to 15 s
+            con = find_window(proc.pid)
+            if con:
+                break
+            time.sleep(0.1)
+        if not con:
+            continue
+        if prev is None:
+            # Wrap the first window in its own tabbed container. On an empty workspace this makes the
+            # workspace itself tabbed.
+            swaymsg(f"[con_id={con}] split v, layout tabbed")
+        prev = con
+        if d.get("focused"):
+            focus = con
+    if focus:
+        swaymsg(f"[con_id={focus}] focus")
+    set_last(name)
+
+
+# --- main ------------------------------------------------------------------------------------------------
+
+def main():
+    cmd, args = (sys.argv[1], sys.argv[2:]) if len(sys.argv) > 1 else ("", [])
+    if cmd == "save":
+        cmd_save()
+    elif cmd == "open":
+        cmd_open()
+    elif cmd == "_save-prompt":
+        save_prompt(*args)
+    elif cmd == "_pick":
+        pick(*args)
+    elif cmd == "_preview":
+        preview(*args)
+    elif cmd == "_list":
+        print("\n".join(session_names()))
+    elif cmd == "_delete":
+        if valid_name(args[0]) and os.path.exists(session_path(args[0])):
+            os.unlink(session_path(args[0]))
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

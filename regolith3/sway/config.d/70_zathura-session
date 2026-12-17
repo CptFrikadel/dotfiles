@@ -1,0 +1,9 @@
+# Named zathura sessions (~/.config/dotfiles/regolith3/sway/scripts/zathura-session), like WezTerm workspaces.
+# Super+Shift+z saves the zathura windows on the focused workspace under a name you type.
+# Super+Ctrl+z picks a saved session (fzf) and reopens its documents as tabs on the focused workspace.
+# Sessions are stored in ~/.local/state/zathura-sessions. Super+z is Regolith's focus_child, so these use modifiers.
+# The prompt opens in foot --app-id=zathura-session, floated and centred. The border is set here for the same
+# reason as in 70_zathura-fuzzy.
+bindsym $mod+Shift+z exec ~/.config/dotfiles/regolith3/sway/scripts/zathura-session save
+bindsym $mod+Ctrl+z exec ~/.config/dotfiles/regolith3/sway/scripts/zathura-session open
+for_window [app_id="^zathura-session$"] floating enable, border $wm.floatingwindow.border.style $wm.floatingwindow.border.size, resize set width 40 ppt height 50 ppt, move position center
